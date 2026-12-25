@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Ruff
+        run: uv run ruff check src test
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check distribution metadata
+        run: uvx twine check dist/*
+
+      - name: Verify the wheel installs and imports
+        run: |
+          uv run --isolated --no-project --with dist/*.whl python -c "import langgraph_a2a_api, langgraph_openai_api, langgraph_aux; print('import ok')"
+
+  test:
+    name: Import and smoke test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Sync environment
+        run: uv sync --group dev
+
+      - name: Import all modules
+        run: |
+          uv run python - <<'EOF'
+          import importlib
+          modules = [
+              "langgraph_aux",
+              "langgraph_aux.callbacks",
+              "langgraph_aux.callbacks.json_callback_handler",
+              "langgraph_aux.callbacks.local_file_callback_handler",
+              "langgraph_aux.preprocessing.hitl_validator",
+              "langgraph_aux.preprocessing.sanitize_messages",
+              "langgraph_aux.preprocessing.sanitize_to_jsonable_python",
+              "langgraph_aux.runtime.checkpointer",
+              "langgraph_aux.runtime.graph",
+              "langgraph_aux.runtime.interrupts",
+              "langgraph_aux.runtime.store",
+              "langgraph_aux.utils.lock",
+              "langgraph_aux.utils.types",
+              "langgraph_a2a_api.server",
+              "langgraph_a2a_api.fastapi_application",
+              "langgraph_a2a_api.adaptor.agent_executor",
+              "langgraph_a2a_api.adaptor.conversion",
+              "langgraph_a2a_api.tasks.task_store",
+              "langgraph_a2a_api.tasks.push_notification_config_store",
+              "langgraph_openai_api.server",
+              "langgraph_openai_api.app",
+              "langgraph_openai_api.adaptor.executor",
+              "langgraph_openai_api.adaptor.conversion",
+              "langgraph_openai_api.routes.completions",
+              "langgraph_openai_api.routes.models",
+              "langgraph_openai_api.models.openai_types",
+          ]
+          for name in modules:
+              importlib.import_module(name)
+          print(f"{len(modules)} modules imported")
+          EOF
+
+      - name: Unit tests
+        run: uv run pytest
+
+      - name: End-to-end suite (skipped when no model credentials are configured)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          MODEL_NAME: ${{ vars.MODEL_NAME }}
+        run: uv run python test/test_a2a_api_e2e.py

@@ -1,0 +1,277 @@
+{
+  "components": {
+    "schemas": {
+      "Part": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "description": "Text content" },
+          "raw": { "type": "string", "format": "byte", "description": "Base64 encoded raw bytes" },
+          "url": { "type": "string", "format": "uri", "description": "URL to external content" },
+          "data": { "description": "Structured data (JSON object/value)" },
+          "metadata": { "type": "object", "description": "Optional metadata" },
+          "filename": { "type": "string", "description": "File name" },
+          "mediaType": { "type": "string", "description": "MIME type" }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": ["messageId", "role", "parts"],
+        "properties": {
+          "messageId": { "type": "string", "description": "Unique message ID (UUID)" },
+          "contextId": { "type": "string", "description": "Context ID for grouping related interactions" },
+          "taskId": { "type": "string", "description": "Task ID this message belongs to" },
+          "role": {
+            "type": "string",
+            "enum": ["ROLE_USER", "ROLE_AGENT"],
+            "description": "Message sender role"
+          },
+          "parts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Part" },
+            "description": "Content parts of the message"
+          },
+          "metadata": { "type": "object", "description": "Optional metadata for extensions" },
+          "extensions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Extension URIs relevant to this message"
+          },
+          "referenceTaskIds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Related task IDs for context"
+          }
+        }
+      },
+      "SendMessageConfiguration": {
+        "type": "object",
+        "properties": {
+          "acceptedOutputModes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Accepted output MIME types"
+          },
+          "taskPushNotificationConfig": { "$ref": "#/components/schemas/TaskPushNotificationConfig" },
+          "historyLength": { "type": "integer", "description": "Number of recent history messages to return" },
+          "returnImmediately": { "type": "boolean", "description": "Return immediately without waiting" }
+        }
+      },
+      "SendMessageRequest": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "tenant": { "type": "string", "description": "Tenant identifier" },
+          "message": { "$ref": "#/components/schemas/Message" },
+          "configuration": { "$ref": "#/components/schemas/SendMessageConfiguration" },
+          "metadata": { "type": "object", "description": "Optional metadata" }
+        }
+      },
+      "TaskStatus": {
+        "type": "object",
+        "required": ["state"],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "TASK_STATE_UNSPECIFIED",
+              "TASK_STATE_SUBMITTED",
+              "TASK_STATE_WORKING",
+              "TASK_STATE_COMPLETED",
+              "TASK_STATE_FAILED",
+              "TASK_STATE_CANCELED",
+              "TASK_STATE_INPUT_REQUIRED",
+              "TASK_STATE_REJECTED",
+              "TASK_STATE_AUTH_REQUIRED"
+            ],
+            "description": "Current task state"
+          },
+          "message": { "$ref": "#/components/schemas/Message" },
+          "timestamp": { "type": "string", "format": "date-time", "description": "ISO 8601 timestamp" }
+        }
+      },
+      "Artifact": {
+        "type": "object",
+        "required": ["artifactId", "parts"],
+        "properties": {
+          "artifactId": { "type": "string", "description": "Unique artifact ID" },
+          "name": { "type": "string", "description": "Artifact name" },
+          "description": { "type": "string", "description": "Artifact description" },
+          "parts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Part" },
+            "description": "Content parts"
+          },
+          "metadata": { "type": "object", "description": "Optional metadata" },
+          "extensions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Extension URIs"
+          }
+        }
+      },
+      "Task": {
+        "type": "object",
+        "required": ["id", "contextId", "status"],
+        "properties": {
+          "id": { "type": "string", "description": "Unique task ID" },
+          "contextId": { "type": "string", "description": "Context ID for this task" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "artifacts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Artifact" },
+            "description": "Generated artifacts"
+          },
+          "history": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Message" },
+            "description": "Conversation history"
+          },
+          "metadata": { "type": "object", "description": "Optional metadata" }
+        }
+      },
+      "SendMessageResponse": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/components/schemas/Task" },
+          "message": { "$ref": "#/components/schemas/Message" }
+        }
+      },
+      "TaskPushNotificationConfig": {
+        "type": "object",
+        "required": ["id", "taskId", "url"],
+        "properties": {
+          "tenant": { "type": "string" },
+          "id": { "type": "string", "description": "Config ID" },
+          "taskId": { "type": "string", "description": "Task ID" },
+          "url": { "type": "string", "format": "uri", "description": "Callback URL" },
+          "token": { "type": "string", "description": "Auth token" },
+          "authentication": { "$ref": "#/components/schemas/AuthenticationInfo" }
+        }
+      },
+      "AuthenticationInfo": {
+        "type": "object",
+        "properties": {
+          "scheme": { "type": "string", "description": "Auth scheme" },
+          "credentials": { "type": "string", "description": "Auth credentials" }
+        }
+      },
+      "JSONRPCRequest": {
+        "type": "object",
+        "required": ["jsonrpc", "method"],
+        "properties": {
+          "jsonrpc": { "type": "string", "default": "2.0" },
+          "id": { "type": "string", "description": "Request ID" },
+          "method": {
+            "type": "string",
+            "enum": [
+              "SendMessage",
+              "SendStreamingMessage",
+              "GetTask",
+              "ListTasks",
+              "CancelTask",
+              "CreateTaskPushNotificationConfig",
+              "GetTaskPushNotificationConfig",
+              "ListTaskPushNotificationConfigs",
+              "DeleteTaskPushNotificationConfig",
+              "SubscribeToTask",
+              "GetExtendedAgentCard"
+            ]
+          },
+          "params": { "type": "object" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/message:send": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SendMessageRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SendMessageResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/message:stream": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SendMessageRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE stream of events",
+            "content": {
+              "text/event-stream": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Task ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Task" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}:cancel": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Task ID to cancel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Canceled task",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Task" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

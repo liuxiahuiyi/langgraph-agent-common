@@ -1,0 +1,40 @@
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Python bytecode / packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment and secrets - never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Runtime artifacts
+nohup.out
+nohu*.txt
+*.log
+*.jsonl
+.langgraph_api/
+.src/

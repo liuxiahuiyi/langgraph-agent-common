@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A2A Chat UI</title>
+  <link rel="stylesheet" href="static/css/style.css?v=6">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3>Context Management</h3>
+        <div class="context-selector">
+          <select id="contextSelect"></select>
+          <button id="newContextBtn" title="New Context">+</button>
+        </div>
+        <div class="context-info">
+          <label>Current Context ID:</label>
+          <input type="text" id="contextIdInput" readonly>
+        </div>
+        <div class="context-info">
+          <label>Current Task ID:</label>
+          <input type="text" id="taskIdInput" readonly>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Message Metadata</h3>
+        <textarea id="messageMetaInput" rows="6" placeholder='{"key": "value"}'></textarea>
+        <button id="validateMetaBtn" class="btn-small">Validate JSON</button>
+        <span id="metaStatus" class="status-indicator"></span>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Task Metadata</h3>
+        <textarea id="taskMetaInput" rows="6" placeholder='{"key": "value"}'></textarea>
+        <button id="validateTaskMetaBtn" class="btn-small">Validate JSON</button>
+        <span id="taskMetaStatus" class="status-indicator"></span>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Configuration</h3>
+        <textarea id="configInput" rows="8" placeholder='{"historyLength": 10, "returnImmediately": false}'></textarea>
+        <button id="validateConfigBtn" class="btn-small">Validate JSON</button>
+        <span id="configStatus" class="status-indicator"></span>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>API Settings</h3>
+        <div class="api-settings">
+          <label>Base URL:</label>
+          <input type="text" id="apiBaseUrl" value="">
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat-container">
+      <header class="chat-header">
+        <h2>A2A Chat</h2>
+        <div class="header-actions">
+          <button id="clearChatBtn" class="btn-small">Clear Chat</button>
+          <button id="exportChatBtn" class="btn-small">Export</button>
+        </div>
+      </header>
+
+      <div id="chatMessages" class="chat-messages"></div>
+
+      <div id="hitlPanel" class="hitl-panel hidden">
+        <div class="hitl-header">
+          <h4>Input Required (HITL)</h4>
+          <div class="hitl-header-actions">
+            <span id="hitlProgressLabel" class="hitl-progress-label"></span>
+            <button id="submitAllHitlBtn" class="btn-primary" disabled>Submit All</button>
+            <button id="closeHitlBtn" class="btn-small">Close</button>
+          </div>
+        </div>
+        <div id="hitlCardsContainer" class="hitl-cards-container"></div>
+      </div>
+
+      <div class="chat-input-container">
+        <textarea id="messageInput" rows="2" placeholder="Type your message..."></textarea>
+        <button id="sendBtn" class="btn-primary">Send</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="static/js/app.js?v=6"></script>
+</body>
+</html>
