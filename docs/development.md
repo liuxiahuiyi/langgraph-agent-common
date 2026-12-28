@@ -106,10 +106,23 @@ Please add unit tests for new pure logic (conversion, validation, sanitizing) an
 
 ```bash
 uv run --env-file .env python test/test_a2a_api_e2e.py
+
+# against a gateway that needs a routing header:
+OPENAI_API_KEY=<key> \
+OPENAI_BASE_URL=https://<your-model-endpoint>/v1 \
+MODEL_NAME=<your-model-name> \
+MODEL_EXTRA_HEADERS="X-Model-Provider-Id:<your-provider>" \
+  uv run python test/test_a2a_api_e2e.py
 ```
 
+A full green run reports `Total: 27  Passed: 27  Failed: 0  Skipped: 0`. If every scenario that
+sends a message fails with a `401`, the model endpoint is rejecting the credentials or the
+request is missing a header the gateway requires - the five scenarios that do not invoke the
+model (agent card, plain cancellation) will still pass in that case.
+
 - Requires `OPENAI_API_KEY` in the environment; when it is missing the suite prints `SKIP` and exits 0, so it is safe in CI without secrets.
-- `OPENAI_BASE_URL` and `MODEL_NAME` let you point it at any OpenAI-compatible endpoint. The scenarios prompt a real LLM, so a capable model is recommended; individual scenarios may report `SKIP` when the model does not call the expected tool.
+- `OPENAI_BASE_URL` and `MODEL_NAME` let you point it at any OpenAI-compatible endpoint. `MODEL_EXTRA_HEADERS` adds custom HTTP headers for gateways that require a routing or auth header (see [configuration.md](configuration.md)).
+- The scenarios prompt a real LLM, so a capable model is recommended; individual scenarios may report `SKIP` when the model does not call the expected tool.
 - With `POSTGRES_URI` set, the same suite exercises the Postgres-backed stores, checkpointer and locks. Run it once without and once with Postgres before a release.
 
 Exit code is non-zero when any scenario fails. The server log is written to a temporary file and dumped on failure.

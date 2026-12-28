@@ -4,6 +4,8 @@
 
 A ready-to-edit template is provided in [`.env.example`](../.env.example). `uv run --env-file .env …` loads it into the process environment automatically.
 
+> **Note on scope.** This package is a serving framework: the servers never call a model directly, they run *your* graph. Model credentials and endpoints are therefore configured exactly the way your model client expects. The `OPENAI_*` / `MODEL_*` variables above are read by the bundled example agent (`test/test_deepagents_a2a_server.py` + `test/model_config.py`), which is what the end-to-end suite drives — use them as a template for your own graph.
+
 ## Required variables
 
 | Variable             | Description                                                                                              | Used by |
@@ -42,6 +44,7 @@ These variables are only read by `test/test_deepagents_a2a_server.py`, which is 
 | `OPENAI_API_KEY` | yes      | –                   | API key of an OpenAI-compatible model endpoint. The e2e suite is skipped when this is not set. |
 | `OPENAI_BASE_URL`| no       | OpenAI official API | Base URL of an OpenAI-compatible endpoint, e.g. `https://<your-model-endpoint>/v1`. |
 | `MODEL_NAME`     | no       | `gpt-4o-mini`       | Model served by the endpoint. |
+| `MODEL_EXTRA_HEADERS` | no  | -                   | Extra HTTP headers sent with every model request: `Name:value` pairs separated by commas or newlines. Only the **first** colon of each pair is the separator, so values may contain colons (e.g. URLs). Whitespace is trimmed and empty entries are ignored. A malformed entry (no colon, or an empty header name) raises `ValueError` rather than silently sending nothing. |
 | `AGENT_API_TYPE` | no       | `a2a`               | `a2a` or `openai`; selects which server the example starts. |
 | `TRACE_LOG_DIR`  | no       | repository root     | Where to write JSONL trace logs. |
 

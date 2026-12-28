@@ -22,7 +22,7 @@ Serve a LangGraph graph as an A2A agent or as an OpenAI-compatible Chat Completi
 - `LICENSE` (Apache-2.0), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.env.example` and this changelog.
 - Packaging with [uv](https://docs.astral.sh/uv/) and `hatchling`, a committed `uv.lock`, and `[dependency-groups]` for development tools.
 - Optional `deepagents` extra: `pip install "langgraph-agent-common[deepagents]"`.
-- `OPENAI_BASE_URL`, `MODEL_NAME` and `TRACE_LOG_DIR` environment variables for the example agent server.
+- `OPENAI_BASE_URL`, `MODEL_NAME`, `MODEL_EXTRA_HEADERS` and `TRACE_LOG_DIR` environment variables for the example agent server. `MODEL_EXTRA_HEADERS` (`Name:value` pairs, comma or newline separated) lets gateways that require a routing or auth header be used without editing code; only the first colon of each pair is the separator, and a malformed entry raises `ValueError`. Model construction lives in `test/model_config.py`, because this package serves graphs rather than calling models itself.
 - Unit tests (`uv run pytest`) and an HTTP end-to-end suite for the A2A server (`test/test_a2a_api_e2e.py`), which is skipped with a `SKIP` notice when `OPENAI_API_KEY` is not set.
 - GitHub Actions: CI workflow (lint, unit tests, build on Python 3.11–3.14) and PyPI publishing with uv and Trusted Publishing.
 

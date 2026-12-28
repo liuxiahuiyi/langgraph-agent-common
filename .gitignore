@@ -38,3 +38,6 @@ nohu*.txt
 *.jsonl
 .langgraph_api/
 .src/
+
+# Agent/tooling scratch output
+large_tool_results/

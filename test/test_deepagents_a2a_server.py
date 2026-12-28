@@ -13,9 +13,17 @@ variables -- nothing environment-specific is hard-coded here:
 | ``OPENAI_API_KEY``      | yes      | -                       | API key of the OpenAI-compatible model endpoint     |
 | ``OPENAI_BASE_URL``     | no       | OpenAI official API     | Base URL of an OpenAI-compatible endpoint (``<your-model-endpoint>/v1``) |
 | ``MODEL_NAME``          | no       | ``gpt-4o-mini``         | Model name served by the endpoint                   |
+| ``MODEL_EXTRA_HEADERS`` | no       | -                       | Extra HTTP headers: ``Name:value`` pairs, comma or newline separated |
 | ``POSTGRES_URI``        | no       | in-memory               | Postgres DSN; enables persistent tasks/checkpoints  |
 | ``AGENT_API_TYPE``      | no       | ``a2a``                 | ``a2a`` or ``openai``                               |
 | ``TRACE_LOG_DIR``       | no       | directory of this file  | Directory for the local JSONL trace logs            |
+
+For example, against a gateway that requires a routing header::
+
+    OPENAI_BASE_URL=https://<your-model-endpoint>/v1 \
+    MODEL_NAME=<your-model-name> \
+    MODEL_EXTRA_HEADERS="X-Model-Provider-Id:<your-provider>" \
+    python test/test_deepagents_a2a_server.py
 """
 
 import asyncio
@@ -28,9 +36,9 @@ from deepagents.backends import LocalShellBackend, CompositeBackend, StoreBacken
 from deepagents.middleware.subagents import CompiledSubAgent
 from langchain.agents.middleware import wrap_tool_call
 from langchain_core.tools import tool
-from langchain_openai.chat_models.base import BaseChatOpenAI
 
 from langgraph_aux.callbacks import get_local_file_handler
+from model_config import build_model_from_env
 from langgraph_a2a_api.server import run as a2a_run
 from langgraph_openai_api.server import run as openai_run
 
@@ -53,29 +61,7 @@ async def print_tool_call_request(request, handler):
     return await handler(request)
 
 
-def build_model() -> BaseChatOpenAI:
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if not api_key:
-        raise RuntimeError(
-            "OPENAI_API_KEY is not set. Export the API key of an OpenAI-compatible "
-            "endpoint before starting the example agent server."
-        )
-    kwargs = {
-        "openai_api_key": api_key,
-        "model_name": os.environ.get("MODEL_NAME", "gpt-4o-mini"),
-        "temperature": 0,
-        "top_p": 0.6,
-        "request_timeout": 20,
-        "max_retries": 3,
-    }
-    # Set OPENAI_BASE_URL (e.g. "<your-model-endpoint>/v1") to use any
-    # OpenAI-compatible model gateway instead of the OpenAI API itself.
-    if os.environ.get("OPENAI_BASE_URL"):
-        kwargs["openai_api_base"] = os.environ["OPENAI_BASE_URL"]
-    return BaseChatOpenAI(**kwargs)
-
-
-model = build_model()
+model = build_model_from_env()
 
 compiled_subagent = create_deep_agent(
     model=model,
@@ -86,7 +72,7 @@ compiled_subagent = create_deep_agent(
         "Use the passthrough tool when the user asks you to forward text unchanged."
     ),
     backend=LocalShellBackend(root_dir=REPO_ROOT, virtual_mode=True),
-    interrupt_on={"passthrough": True},
+    interrupt_on={"passthrough": False},
     name="deepagents_passthrough",
 )
 
