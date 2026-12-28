@@ -29,7 +29,21 @@ Serve a LangGraph graph as an A2A agent or as an OpenAI-compatible Chat Completi
 ### Requirements
 
 - Python 3.11 or newer.
-- Runtime dependencies are declared explicitly in `pyproject.toml`; no optional integration client is required by the default installation.
+- Runtime dependencies are declared explicitly in `pyproject.toml`, with lower bounds matching the versions the test suite is verified against:
+
+  | Dependency | Minimum | | Dependency | Minimum |
+  |---|---|---|---|---|
+  | `a2a-sdk[http-server,postgresql]` | 1.4.1 | | `openai` | 3.76.1 |
+  | `apscheduler` | 3.11.4 | | `psycopg[binary]` | 3.3.11 |
+  | `click` | 8.5.1 | | `sqlalchemy` | 2.1.10 |
+  | `fastapi` | 0.169.1 | | `sse-starlette` | 5.0.0 |
+  | `httpx` | 0.29.0 | | `uvicorn` | 0.58.0 |
+  | `inflection` | 0.6.1 | | `deepagents` (extra) | 0.7.58 |
+  | `langchain` | 1.7.1 | | `langchain-openai` | 1.8.11 |
+  | `langgraph` | 1.3.6 | | `langgraph-checkpoint-postgres` | 3.3.0 |
+
+  These bounds were tightened to the currently released versions. Earlier releases of these libraries are no longer supported.
+- `sse-starlette` 5.0.0 is required (its public `EventSourceResponse` API is unchanged; the 5.0 changes are internal shutdown coordination).
 
 [Unreleased]: https://github.com/liuxiahuiyi/langgraph-agent-common/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/liuxiahuiyi/langgraph-agent-common/releases/tag/v1.0.0

@@ -423,20 +423,47 @@ class TestExecuteFailure:
         assert task.status.state == TASK_STATE_FAILED
         assert "unreachable" in task.status.message.parts[0].text
 
-    async def test_tiny_stale_threshold_can_flip_a_task_mid_flight(self):
-        # Sharp edge: with stale_seconds=1 the task is already considered stale during
-        # role acquisition, so execute() takes the "terminated" path and returns
-        # normally - the caller never sees the graph's exception at all.
+    async def test_zero_stale_threshold_flips_the_task_before_the_graph_runs(self):
+        """Sharp edge, deterministic form.
+
+        ``_is_stale(task, stale_seconds)`` compares the task's timestamp against
+        ``now - stale_seconds``. With ``stale_seconds=0`` every existing timestamp is in
+        the past, so the task is *always* considered stale. Role acquisition therefore
+        flips it to FAILED before the graph is ever invoked, ``execute()`` takes the
+        "terminated" path and returns normally - the caller never sees the graph's
+        exception at all.
+
+        Using 0 rather than a small positive number removes the race against
+        ``START_TASK_RETRY_INTERVAL`` (1s) that made the earlier version of this test
+        flaky under load.
+        """
         msg = text_message("hi", context_id="c1", task_id="t1")
         store = InMemoryTaskStoreWrapper()
-        executor = GraphAgentExecutor(failing_graph(RuntimeError("boom")), store, stale_seconds=1, heartbeat_interval=15)
+        executor = GraphAgentExecutor(failing_graph(RuntimeError("boom")), store, stale_seconds=0, heartbeat_interval=15)
         executor.bind_runtime_to_graph(InMemorySaver(), None)
         ctx = ServerCallContext()
         queue = EventQueueSource()
         manager = TaskManager(store, ctx, "t1", "c1", msg)
         events: list = []
         await drive(executor, msg, "t1", "c1", store, ctx, queue, manager, events)  # no raise
-        assert (await store.get("t1", ctx)).status.state == TASK_STATE_FAILED
+        task = await store.get("t1", ctx)
+        assert task.status.state == TASK_STATE_FAILED
+        # the orphan-flip message, because the task was still SUBMITTED when it was swept
+        assert "never picked up by its owning instance" in task.status.message.parts[0].text
+
+    async def test_positive_stale_threshold_lets_the_graph_run_and_raise(self):
+        """Contrast case: with a normal threshold the graph does run and its error propagates."""
+        msg = text_message("hi", context_id="c1", task_id="t1")
+        store = InMemoryTaskStoreWrapper()
+        executor = GraphAgentExecutor(failing_graph(RuntimeError("boom")), store, stale_seconds=120, heartbeat_interval=15)
+        executor.bind_runtime_to_graph(InMemorySaver(), None)
+        ctx = ServerCallContext()
+        queue = EventQueueSource()
+        manager = TaskManager(store, ctx, "t1", "c1", msg)
+        events: list = []
+        with pytest.raises(Exception, match="boom"):
+            await drive(executor, msg, "t1", "c1", store, ctx, queue, manager, events)
+        assert (await store.get("t1", ctx)).status.state == TASK_STATE_WORKING
 
     async def test_recursion_error_marks_task_failed(self):
         from langgraph.errors import GraphRecursionError
