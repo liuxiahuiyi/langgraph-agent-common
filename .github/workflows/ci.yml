@@ -91,8 +91,8 @@ jobs:
           print(f"{len(modules)} modules imported")
           EOF
 
-      - name: Unit tests
-        run: uv run pytest
+      - name: Unit tests with coverage
+        run: uv run pytest --cov --cov-report=term --cov-fail-under=90
 
       - name: End-to-end suite (skipped when no model credentials are configured)
         env:

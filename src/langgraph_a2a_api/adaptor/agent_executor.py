@@ -117,14 +117,22 @@ class GraphAgentExecutor(AgentExecutor):
         self.graph_with_ck = self.graph.copy(runtime)
 
     async def _heartbeat_loop(self, task_id: str) -> None:
+        failed_attempts = 0
         try:
             while True:
                 await asyncio.sleep(self.heartbeat_interval)
-                await self.task_store.heartbeat(task_id)
+                try:
+                    await self.task_store.heartbeat(task_id)
+                except Exception:
+                    failed_attempts += 1
+                    if failed_attempts == 1:
+                        logger.warning("event=heartbeat_failed: heartbeat write failed, last_updated may go stale", exc_info=True)
+                    continue
+                if failed_attempts:
+                    logger.warning("event=heartbeat_recovered: heartbeat write succeeded again after %d failed attempt(s)", failed_attempts)
+                    failed_attempts = 0
         except asyncio.CancelledError:
             raise
-        except Exception:
-            logger.warning("event=heartbeat_failed: heartbeat write failed, last_updated may go stale", exc_info=True)
 
     async def _replay_queue_event(self, event, updater: TaskUpdater) -> None:
         if event.event_kind == "add_artifact":

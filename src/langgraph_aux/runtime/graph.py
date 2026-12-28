@@ -34,12 +34,17 @@ def get_graph() -> (CompiledStateGraph, GraphSpec):
         raise Exception("Langgraph graph must include graph name")
     if not issubclass(type(graph.InputType), type(MessagesState)):
         raise Exception(f"Langgraph state must be a subclass of {MessagesState}.")
-    description = graph.config.get("metadata", {}).get("description", "")
-    version = graph.config.get("metadata", {}).get("version", "1.0.0")
+    # A compiled graph that never went through ``with_config()`` - e.g. a plain
+    # ``StateGraph(...).compile()`` or ``create_react_agent(...)`` - has
+    # ``config is None`` rather than a dict, so default to an empty mapping.
+    config = graph.config or {}
+    metadata = config.get("metadata") or {}
+    description = metadata.get("description", "")
+    version = metadata.get("version", "1.0.0")
     graph_spec = GraphSpec(
         name = inflection.underscore(graph.get_name()),
         description = description,
         version = version,
-        skills = graph.config.get("metadata", {}).get("skills", []),
+        skills = metadata.get("skills", []),
     )
     return graph, graph_spec

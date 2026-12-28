@@ -48,10 +48,51 @@ The example writes JSONL trace logs (`deepagents_leader_<date>.jsonl`) into `TRA
 ## Unit tests
 
 ```bash
-uv run pytest
+uv run pytest                      # all unit tests, no model / database / network needed
+uv run pytest --cov               # with a coverage report (source configured in pyproject.toml)
+uv run pytest --cov --cov-report=term-missing   # show uncovered line numbers
 ```
 
-Unit tests are plain pytest modules (`test/test_*.py`) that need no model, database or network. `test_deepagents_a2a_server.py` and `test_a2a_api_e2e.py` are standalone scripts and are excluded from pytest in `pyproject.toml`. Please add unit tests for new pure logic (conversion, validation, sanitizing).
+Unit tests live in `test/test_*.py`. `test_deepagents_a2a_server.py` and `test_a2a_api_e2e.py` are standalone scripts and are excluded from pytest in `pyproject.toml`.
+
+| File | Covers |
+|------|--------|
+| `test_hitl_validator.py` | HITL resume payload validation |
+| `test_sanitize_to_jsonable_python.py`, `test_sanitize_messages.py` | value/message sanitising edge cases |
+| `test_lock.py` | async resource lock, advisory-key derivation, pool cleanup |
+| `test_interrupts.py`, `test_graph_loader.py`, `test_runtime_stores.py` | runtime helpers, `GRAPH_PATH_AND_VAR` loading, table-prefix rewriting |
+| `test_callbacks.py` | trace callback handler, event whitelist, JSONL file handler |
+| `test_a2a_conversion.py`, `test_openai_conversion.py` | every content-part branch in both directions |
+| `test_task_store_memory.py` | in-memory task store: staleness, heartbeat, claiming, queue events |
+| `test_task_store_database.py` | **Postgres-backed stores** (skipped unless `POSTGRES_TEST_URI` is set) |
+| `test_agent_executor.py` | `GraphAgentExecutor` driven with a real tiny graph + real `TaskManager` |
+| `test_a2a_application.py` | FastAPI app, OpenAPI, route tagging, event-queue patch |
+| `test_openai_executor.py`, `test_openai_routes.py` | OpenAI-compatible executor, HTTP routes, streaming, error mapping |
+| `test_servers_cli.py`, `test_servers_run.py` | CLI options, startup-failure handling, Agent Card construction, Postgres/in-memory store wiring, lifespan + TTL scheduler |
+| `test_agent_executor_internals.py` | queue-event recorder, artifact building, message de-duplication, steering merge loop, drain updates, heartbeat loop, merge/claim recovery |
+| `test_coverage_gaps.py` | remaining defensive branches (lock pool creation, event-queue timeout fallback, whitelist early returns, Postgres wrapper internals) |
+
+### Heartbeat behaviour
+
+While a task executes, a background loop refreshes its `last_updated` every
+`heartbeat_interval` seconds. A failed write is logged **once** per outage as
+`event=heartbeat_failed`, retried on the next tick, and a single
+`event=heartbeat_recovered` record (including the number of failed attempts) is
+logged once writes succeed again. If heartbeating never recovers, the task goes
+stale after `stale_seconds` and the next request in the same context flips it to
+`FAILED` with `Task terminated because its owning instance became unreachable.`
+
+### Postgres-backed store tests
+
+The database tests are skipped by default. Point them at a throwaway database to run them:
+
+```bash
+POSTGRES_TEST_URI=postgresql://postgres@127.0.0.1:5432/lgc_test uv run pytest test/test_task_store_database.py
+```
+
+Each test creates its own uniquely named tables and drops them afterwards, so the same database can be reused. With them enabled, overall coverage rises from ~92% to ~97%.
+
+Please add unit tests for new pure logic (conversion, validation, sanitizing) and for every edge case you fix — several tests here exist specifically to pin down surprising behaviour.
 
 ## End-to-end suite
 

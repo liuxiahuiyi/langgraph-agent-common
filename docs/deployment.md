@@ -61,7 +61,7 @@ The design supports several replicas behind a load balancer when `POSTGRES_URI` 
 
 - **Conversation state** is in the shared checkpointer, so any replica can serve a context.
 - **Task state** is in the shared task store; the per-context start lock uses `pg_advisory_xact_lock`, so two replicas cannot start two tasks of the same context simultaneously.
-- **Stale task recovery:** a running task refreshes `last_updated` every 15 s. If its replica dies, after 120 s the task counts as stale. The next request in the same context terminates it with a readable failure message, and queued tasks owned by a dead execution are failed rather than left hanging.
+- **Stale task recovery:** a running task refreshes `last_updated` every 15 s. If its replica dies, after 120 s the task counts as stale. The next request in the same context terminates it with a readable failure message, and queued tasks owned by a dead execution are failed rather than left hanging. A transient database error does **not** kill the heartbeat: it is logged once as `event=heartbeat_failed` and retried every 15 s, with a single `event=heartbeat_recovered` record once writes succeed again. Only a heartbeat that never recovers leads to the stale flip.
 - **Limitations:** SSE subscriptions (`/message:stream`, `/tasks/{id}:subscribe`) and cancellation are handled by the replica that received the request. A `subscribe` for a task that is running on another replica may not see live events. For strict streaming behaviour, route requests of one `contextId` to the same replica (sticky sessions on `contextId` / `x-context-id`), or run a single replica.
 
 ## Behind a reverse proxy

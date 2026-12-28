@@ -29,9 +29,11 @@ def run(host, port, root_path):
 
         executor = GraphExecutor(graph)
         scheduler = AsyncIOScheduler()
+        scheduler_started = False
 
         @asynccontextmanager
         async def lifespan(app: Any):
+            nonlocal scheduler_started
             async with get_checkpointer(graph_spec.name) as checkpointer:
                 async with get_store() as store:
                     executor.bind_runtime(checkpointer, store)
@@ -41,8 +43,10 @@ def run(host, port, root_path):
                         scheduler.add_job(store.sweep, 'interval', minutes=5, args=(os.getenv("STORE_TTL_MINUTES"),))
                     if os.getenv("TASK_TTL_MINUTES") or os.getenv("STORE_TTL_MINUTES"):
                         scheduler.start()
+                        scheduler_started = True
                     yield
-                    scheduler.shutdown()
+                    if scheduler_started:
+                        scheduler.shutdown()
 
         app = build_app(
             executor=executor,

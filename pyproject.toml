@@ -56,6 +56,9 @@ dev = [
   "python-dotenv>=1.0",
   "pytest>=8.0",
   "ruff>=0.8",
+  "pytest-cov>=7.1.0",
+  "pytest-asyncio>=1.5.0",
+  "pytest-timeout>=2.4.0",
 ]
 
 [build-system]
@@ -97,7 +100,25 @@ select = ["E4", "E7", "E9", "F"]
 [tool.pytest.ini_options]
 testpaths = ["test"]
 python_files = ["test_*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+timeout = 60
 # The files below are standalone scripts, not pytest modules:
 #   test_deepagents_a2a_server.py - example agent server / e2e fixture
 #   test_a2a_api_e2e.py           - end-to-end suite, run with `uv run python test/test_a2a_api_e2e.py`
 addopts = "-ra --ignore=test/test_deepagents_a2a_server.py --ignore=test/test_a2a_api_e2e.py"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+omit = ["*/__pycache__/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "@abstractmethod",
+]

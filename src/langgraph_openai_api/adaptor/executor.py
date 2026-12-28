@@ -48,7 +48,6 @@ class GraphExecutor:
         if not self.graph_with_ck:
             raise RuntimeError("Graph runtime not initialized. Call bind_runtime first.")
 
-        metadata = metadata or {}
         config, subgraphs = self._build_config(context_id, metadata)
         inputs = await self._prepare_inputs(user_content, config, subgraphs)
 
@@ -82,7 +81,6 @@ class GraphExecutor:
         if not self.graph_with_ck:
             raise RuntimeError("Graph runtime not initialized. Call bind_runtime first.")
 
-        metadata = metadata or {}
         config, subgraphs = self._build_config(context_id, metadata)
         inputs = await self._prepare_inputs(user_content, config, subgraphs)
 
@@ -204,10 +202,16 @@ class GraphExecutor:
             user_message = HumanMessage(content=user_content)
             return {"messages": [user_message]}
 
-    def _build_config(self, context_id: str, metadata: dict[str, Any]) -> tuple[RunnableConfig, bool]:
-        metadata = dict(metadata)
-        subgraphs = metadata.pop("subgraphs")
-        recursion_limit = metadata.pop("recursion_limit")
+    def _build_config(self, context_id: str, metadata: dict[str, Any] | None) -> tuple[RunnableConfig, bool]:
+        # ``metadata`` is optional: the HTTP routes always supply the control keys,
+        # but callers of invoke()/stream() may pass None or a partial dict.
+        metadata = dict(metadata or {})
+        subgraphs = metadata.pop("subgraphs", True)
+        raw_limit = metadata.pop("recursion_limit", 300)
+        try:
+            recursion_limit = int(float(raw_limit))
+        except (TypeError, ValueError):
+            recursion_limit = 300
 
         config = {
             "configurable": {

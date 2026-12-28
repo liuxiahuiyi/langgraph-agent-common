@@ -61,7 +61,7 @@ The server accepts a subset of the Chat Completions request body:
 | `x-recursion-limit` | `300`              | LangGraph recursion limit. |
 | `x-subgraphs`       | `true`             | `true`/`false` – stream and inspect subgraphs (needed for subagent interrupts). |
 
-All other header metadata is passed into `config["configurable"]` next to `thread_id`, `graph_id` and `assistant_id`.
+Only these four control headers are read — any other header (including `Authorization`) is ignored and is **not** forwarded to the graph. The only keys that reach `config["configurable"]` from the HTTP layer are `recursion_limit` and `subgraphs`, alongside `thread_id`, `graph_id` and `assistant_id`. Arbitrary per-request data must go into the request body's `metadata` field, which is passed to the run as LangGraph `context=`.
 
 ## Streaming
 

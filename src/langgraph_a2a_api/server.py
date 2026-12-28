@@ -112,6 +112,7 @@ def run(host, port, root_path):
         )
 
         scheduler = AsyncIOScheduler()
+        scheduler_started = False
 
         async def sweep_tasks(ttl: int):
             task_ids = await task_store.sweep_tasks(ttl)
@@ -119,6 +120,7 @@ def run(host, port, root_path):
                 await push_config_store.sweep_tasks(task_ids)
         @asynccontextmanager
         async def lifespan(app: Any):
+            nonlocal scheduler_started
             async with get_checkpointer(graph_spec.name) as checkpointer:
                 async with get_store() as store:
                     agent_executor.bind_runtime_to_graph(checkpointer, store)
@@ -129,6 +131,7 @@ def run(host, port, root_path):
                         scheduler.add_job(store.sweep, 'interval', minutes=5, args=(os.getenv("STORE_TTL_MINUTES"),))
                     if os.getenv("TASK_TTL_MINUTES") or os.getenv("STORE_TTL_MINUTES"):
                         scheduler.start()
+                        scheduler_started = True
                     yield
                     for control in agent_executor.run_controls.values():
                         control.request_drain()
@@ -139,7 +142,8 @@ def run(host, port, root_path):
                     aclose = getattr(request_handler, "aclose", None)
                     if aclose is not None:
                         await aclose()
-                    scheduler.shutdown()
+                    if scheduler_started:
+                        scheduler.shutdown()
         app = build_fastapi_application(agent_card, request_handler, lifespan, root_path)
 
         uvicorn.run(

@@ -8,7 +8,7 @@ A ready-to-edit template is provided in [`.env.example`](../.env.example). `uv r
 
 | Variable             | Description                                                                                              | Used by |
 |----------------------|----------------------------------------------------------------------------------------------------------|---------|
-| `GRAPH_PATH_AND_VAR` | `<path/to/graph_file.py>:<variable_name>`. The file is imported at startup and must expose a **compiled LangGraph graph** under that variable. The graph must have a name (`create_react_agent(..., name="...")`, `StateGraph(...).compile()` on a named graph, or deepagents `create_deep_agent(..., name="...")`), and its input state must contain a `messages` key (a subclass of `MessagesState`). | A2A, OpenAI-compatible |
+| `GRAPH_PATH_AND_VAR` | `<path/to/graph_file.py>:<variable_name>`. The file is imported at startup and must expose a **compiled LangGraph graph** under that variable. The graph must have a name (`create_agent(..., name="...")`, `create_react_agent(..., name="...")`, `StateGraph(...).compile()` on a named graph, or deepagents `create_deep_agent(..., name="...")`), and its input state must contain a `messages` key (a subclass of `MessagesState`). Optional `metadata` (`description`, `version`, `skills`) may be attached through `with_config()`; graphs that were never configured this way simply get the defaults (empty description, version `1.0.0`, no skills). | A2A, OpenAI-compatible |
 
 ## Storage
 

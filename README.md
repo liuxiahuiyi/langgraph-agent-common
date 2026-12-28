@@ -55,9 +55,9 @@ Any compiled LangGraph graph whose state contains `messages` works. The graph mu
 `my_agent.py`:
 
 ```python
-from langchain.chat_models import init_chat_model
+from langchain.agents import create_agent
 from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
+from langchain_openai import ChatOpenAI
 
 
 @tool
@@ -66,8 +66,8 @@ def add(a: int, b: int) -> int:
     return a + b
 
 
-model = init_chat_model("openai:gpt-4o-mini")  # reads OPENAI_API_KEY
-graph = create_react_agent(model, [add], name="math_agent")
+model = ChatOpenAI(model="gpt-4o-mini")  # reads OPENAI_API_KEY
+graph = create_agent(model, [add], name="math_agent")
 ```
 
 Optional metadata shown in the A2A Agent Card / OpenAPI docs can be attached with `with_config`:
@@ -228,13 +228,16 @@ cp .env.example .env               # then edit it
 uv run --env-file .env python test/test_deepagents_a2a_server.py --port 8000
 uv run --env-file .env python test/test_a2a_api_e2e.py
 
-# unit tests / lint / build
+# unit tests (no model, database or network needed)
 uv run pytest
+uv run pytest --cov        # with coverage report
+
+# lint / build
 uv run ruff check src test
 uv build
 ```
 
-The unit tests (`test/test_hitl_validator.py`) are pure and always run. The e2e suite needs a real model endpoint (`OPENAI_API_KEY`); it is skipped when the variable is not set. See [docs/development.md](docs/development.md).
+The unit tests (`test/test_*.py`, 880+ cases, ~93% statement coverage) are pure and always run; Postgres-backed store tests run when `POSTGRES_TEST_URI` is set (~97% coverage with a database). See [docs/development.md](docs/development.md). The e2e suite needs a real model endpoint (`OPENAI_API_KEY`); it is skipped when the variable is not set. See [docs/development.md](docs/development.md).
 
 ## Roadmap
 
